@@ -2,6 +2,7 @@ import { parseHTML } from 'linkedom';
 import { rewriteDocumentImages } from '../lib/attachment-images';
 import sessionService from './session-service';
 import permService from './perm-service';
+import { isAdminUser } from '../utils/admin-utils';
 import { isObjectKey } from '../utils/object-key-policy';
 import { isSecureSecret } from '../utils/secret-policy';
 
@@ -46,9 +47,9 @@ export function attachmentKeyFromUrl(src,origin) {
 
 const attachmentAccess = {
   async canReadAll(c,userId) {
-    const requester = await c.env.db.prepare('SELECT email,status,is_del FROM user WHERE user_id=?').bind(userId).first();
+    const requester = await c.env.db.prepare('SELECT email,type,status,is_del FROM user WHERE user_id=?').bind(userId).first();
     if (!requester || requester.status!==0 || requester.is_del!==0) return null;
-    if (requester.email.toLowerCase()===c.env.admin.toLowerCase()) return true;
+    if (isAdminUser(c.env, requester)) return true;
     const permissions=await permService.userPermKeys(c,userId);
     return permissions.includes('all-email:query') || permissions.includes('*');
   },

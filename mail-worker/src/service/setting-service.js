@@ -162,6 +162,8 @@ const settingService = {
 		if (typeof settingRow.domainMapping === 'string') {
 			settingRow.domainMapping = JSON.parse(settingRow.domainMapping || '{}');
 		}
+		settingRow.pushplusStatus = settingRow.pushplusStatus ?? 1;
+		settingRow.pushplusToken = settingRow.pushplusToken ?? '';
 
 		settingRow.loginTemplate = normalizeLoginTemplate(settingRow.loginTemplate);
 		c.set?.('setting', settingRow);
@@ -202,6 +204,7 @@ const settingService = {
 		}
 
 		settingRow.secretKey = settingRow.secretKey ? `${settingRow.secretKey.slice(0, 6)}******` : null;
+		settingRow.pushplusToken = settingRow.pushplusToken ? `${settingRow.pushplusToken.slice(0, 6)}******` : '';
 
 		Object.keys(settingRow.resendTokens).forEach(key => {
 			settingRow.resendTokens[key] = `${settingRow.resendTokens[key].slice(0, 12)}******`;
@@ -282,6 +285,16 @@ const settingService = {
 			if (typeof params.tgBotToken !== 'string') throw new BizError('Telegram 机器人 Token 格式无效', 400);
 			params.tgBotToken = params.tgBotToken.trim();
 			if (!params.tgBotToken) delete params.tgBotToken;
+		}
+		// 设置页回传的是掩码时保留原 Token，避免把真实 Token 覆盖成掩码
+		if (Object.hasOwn(params, 'pushplusToken')) {
+			if (params.pushplusToken == null || String(params.pushplusToken).includes('******')) {
+				delete params.pushplusToken;
+			} else if (typeof params.pushplusToken !== 'string') {
+				throw new BizError('PushPlus Token 格式无效', 400);
+			} else {
+				params.pushplusToken = params.pushplusToken.trim();
+			}
 		}
 		if (hasLoginPatch || Object.hasOwn(params, 'siteKey') || Object.hasOwn(params, 'secretKey')) {
 			loginPolicy = {...await this.loginVerificationPolicy(c), ...loginPatch};

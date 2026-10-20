@@ -55,6 +55,7 @@ const dbInit = {
 		await securityRateLimit.ensure(c);
 		await this.v4_4DB(c);
 		await this.v4_5DB(c);
+		await this.v4_6DB(c);
 		await starSchemaService.ensure(c);
 		await ensureFeaturePermissions(c);
 		await mailShare.ensure(c);
@@ -267,6 +268,15 @@ const dbInit = {
 
 	async v4_5DB(c) {
 		await settingService.ensureSendColumns(c);
+	},
+
+	async v4_6DB(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE setting ADD COLUMN pushplus_status INTEGER NOT NULL DEFAULT 1;`).run();
+		} catch (e) {}
+		try {
+			await c.env.db.prepare(`ALTER TABLE setting ADD COLUMN pushplus_token TEXT NOT NULL DEFAULT '';`).run();
+		} catch (e) {}
 	},
 
 	async v2_9DB(c) {
@@ -702,7 +712,7 @@ const dbInit = {
         INSERT INTO role (
           role_id, name, key, create_time, sort, description, user_id, is_default, send_count, send_type, account_count
         ) VALUES (
-          1, '普通用户', NULL, '0000-00-00 00:00:00', 0, '只有普通使用权限', 0, 1, NULL, 'ban', 10
+          1, '普通用户', NULL, '0000-00-00 00:00:00', 0, '只有普通使用权限', 0, 1, 40, 'day', 10
         )
       `).run();
 		}

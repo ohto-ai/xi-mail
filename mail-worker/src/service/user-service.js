@@ -26,6 +26,7 @@ import userContext from '../security/user-context';
 import sessionService from './session-service';
 import securityRateLimit from './security-rate-limit-service';
 import { assertStrongPassword } from '../utils/password-policy';
+import { isAdminUser } from '../utils/admin-utils';
 
 function filterValues(value, valid) {
 	if (value == null || value === '') return [];
@@ -52,8 +53,8 @@ function userFilterConditions(c, { status, isDel: deleted, roleId, provider }) {
 		const regularRoles = roles.filter(id => id !== 0);
 		// The configured administrator can also have an ordinary role in the database.
 		conditions.push(or(
-			roles.includes(0) ? eq(user.email, c.env.admin) : undefined,
-			regularRoles.length ? and(ne(user.email, c.env.admin),
+			roles.includes(0) ? or(eq(user.email, c.env.admin), eq(user.type, 0)) : undefined,
+			regularRoles.length ? and(ne(user.email, c.env.admin), ne(user.type, 0),
 				sql`${user.type} IN (SELECT value FROM json_each(${JSON.stringify(regularRoles)}))`) : undefined
 		));
 	}
@@ -86,7 +87,7 @@ const userService = {
 
 		let account = await accountService.selectByEmailIncludeDel(c, userRow.email);
 		const roleRow = await roleService.selectById(c, userRow.type);
-		const permKeys = userRow.email === c.env.admin ? ['*'] : await permService.userPermKeys(c, userId);
+		const permKeys = isAdminUser(c.env, userRow) ? ['*'] : await permService.userPermKeys(c, userId);
 
 		// A login address is not proof of a hosted mailbox. Never create one during login.
 		if (account && (account.userId !== userId || account.isDel !== isDel.NORMAL)) account = null;
@@ -104,10 +105,12 @@ const userService = {
 		user.lang = userRow.lang || '';
 		user.domainList = (await settingService.query(c)).domainList;
 
-		if (c.env.admin === userRow.email) {
+		if (isAdminUser(c.env, userRow)) {
 			user.role = constant.ADMIN_ROLE
 			user.type = 0;
 		}
+
+		user.primaryAdmin = userRow.email === c.env.admin;
 
 		return user;
 	},
@@ -311,13 +314,16 @@ const userService = {
 				sendAction.hasPerm = false;
 			}
 
-			if (user.email === c.env.admin) {
-				sendAction.sendType = constant.ADMIN_ROLE.sendType;
-				sendAction.sendCount = constant.ADMIN_ROLE.sendCount;
-				sendAction.hasPerm = true;
+			if (isAdminUser(c.env, user)) {
+				sendAction = {
+					sendType: constant.ADMIN_ROLE.sendType,
+					sendCount: constant.ADMIN_ROLE.sendCount,
+					hasPerm: true
+				};
 				user.type = 0
 			}
 
+			user.primaryAdmin = user.email === c.env.admin;
 			user.sendAction = sendAction;
 		}
 
@@ -391,12 +397,33 @@ const userService = {
 
 	async setType(c, params) {
 
-		const { type, userId } = params;
+		const { userId } = params;
+		const type = Number(params.type);
 
-		const roleRow = await roleService.selectById(c, type);
+		const currentUser = c.get('user');
+		const currentIsAdmin = isAdminUser(c.env, currentUser);
 
-		if (!roleRow) {
+		const targetUser = await this.selectById(c, userId);
+
+		if (!targetUser) {
+			throw new BizError(t('notExistUser'));
+		}
+
+		// 只有管理员可以授予管理员身份，非管理员也不能修改管理员
+		if (!currentIsAdmin && (type === 0 || isAdminUser(c.env, targetUser))) {
+			throw new BizError(t('unauthorized'), 403);
+		}
+
+		if (!Number.isInteger(type) || type < 0) {
 			throw new BizError(t('roleNotExist'));
+		}
+
+		if (type !== 0) {
+			const roleRow = await roleService.selectById(c, type);
+
+			if (!roleRow) {
+				throw new BizError(t('roleNotExist'));
+			}
 		}
 
 		await orm(c)
@@ -404,6 +431,13 @@ const userService = {
 			.set({ type })
 			.where(eq(user.userId, userId))
 			.run();
+
+		// 同步会话缓存中的身份，让升降级立即生效，无需重新登录
+		const authInfo = await sessionService.get(c, userId);
+		if (authInfo?.user) {
+			authInfo.user.type = type;
+			await sessionService.save(c, userId, authInfo);
+		}
 
 	},
 
@@ -425,7 +459,8 @@ const userService = {
 
 	async add(c, params) {
 
-		const { email, type, password } = params;
+		const { email, password } = params;
+		const type = Number(params.type);
 
 		const setting = await settingService.query(c);
 		if (!settingService.isDomainValid(setting, emailUtils.getDomain(email))) {
@@ -444,10 +479,21 @@ const userService = {
 			throw new BizError(t('isRegAccount'));
 		}
 
-		const role = roleService.selectById(c, type);
-
-		if (!role) {
+		if (!Number.isInteger(type) || type < 0) {
 			throw new BizError(t('roleNotExist'));
+		}
+
+		if (type === 0) {
+			const currentUser = c.get('user');
+			if (!isAdminUser(c.env, currentUser)) {
+				throw new BizError(t('unauthorized'), 403);
+			}
+		} else {
+			const role = await roleService.selectById(c, type);
+
+			if (!role) {
+				throw new BizError(t('roleNotExist'));
+			}
 		}
 
 		const { salt, hash } = await saltHashUtils.hashPassword(password);

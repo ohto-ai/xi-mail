@@ -184,7 +184,7 @@ const roleService = {
 			return [];
 		}
 
-		return orm(c).select({ ...role, userId: user.userId, userEmail: user.email }).from(user).leftJoin(role, eq(role.roleId, user.type)).where(inList(user.userId, userIds)).all();
+		return orm(c).select({ ...role, userId: user.userId, userType: user.type, userEmail: user.email }).from(user).leftJoin(role, eq(role.roleId, user.type)).where(inList(user.userId, userIds)).all();
 
 	},
 

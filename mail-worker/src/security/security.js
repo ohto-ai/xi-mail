@@ -9,6 +9,7 @@ import sessionService from '../service/session-service';
 import { trustedStateChangeOrigin } from './response-headers';
 import { t } from '../i18n/i18n'
 import app from '../hono/hono';
+import { isAdminUser } from '../utils/admin-utils';
 
 const publicExact = [
 	'/translation/public-pack',
@@ -24,7 +25,7 @@ const publicExact = [
 	'/webhooks',
 	'/public/genToken',
 ];
-const publicTrees = ['/attachment/sent/', '/init/', '/telegram/', '/oauth/', '/admin/'];
+const publicTrees = ['/attachment/sent/', '/init/', '/telegram/', '/oauth/', '/admin/', '/email/view/'];
 
 const requirePerms = [
 	'/translation/config', '/translation/save', '/translation/generate', '/translation/catalog/refresh', '/translation/register',
@@ -167,7 +168,7 @@ app.use('*', async (c, next) => {
 			return item.endsWith('/') ? path.startsWith(item) : path === item;
 		});
 
-		if (userPermIndex === -1 && authInfo.user.email !== c.env.admin) {
+		if (userPermIndex === -1 && !isAdminUser(c.env, authInfo.user)) {
 			throw new BizError(t('unauthorized'), 403);
 		}
 

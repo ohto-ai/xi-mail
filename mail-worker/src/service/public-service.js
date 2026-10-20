@@ -19,6 +19,7 @@ import subWorkerService from './sub-worker-service';
 import securityRateLimit from './security-rate-limit-service';
 import { assertStrongPassword } from '../utils/password-policy';
 import { checkPasswordLogin, recordPasswordLoginFailure } from './password-login-policy';
+import { isAdminUser } from '../utils/admin-utils';
 
 const publicService = {
 	mailSearchCondition(column, value) {
@@ -227,7 +228,7 @@ const publicService = {
 
 		// 三种失败统一文案，避免用于枚举管理员邮箱
 		const valid = await cryptoUtils.verifyPassword(password, userRow?.salt || 'xi-mail-login-dummy-salt', userRow?.password || cryptoUtils.DUMMY_HASH);
-		if (email !== c.env.admin.toLowerCase() || !userRow || userRow.isDel === isDel.DELETE || userRow.status === userConst.status.BAN || !valid) {
+		if (!isAdminUser(c.env, userRow) || userRow.isDel === isDel.DELETE || userRow.status === userConst.status.BAN || !valid) {
 			await recordPasswordLoginFailure(c);
 			throw new BizError(t('invalidCredentials'));
 		}

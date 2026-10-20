@@ -3,6 +3,17 @@ import emailService from '../service/email-service';
 import result from '../model/result';
 import userContext from '../security/user-context';
 import attService from '../service/att-service';
+import telegramService from '../service/telegram-service';
+import { EMAIL_VIEWER_CSP } from '../template/email-viewer';
+
+app.get('/email/view/:token', async (c) => {
+	const content = await telegramService.getEmailContent(c, c.req.param());
+	c.header('Cache-Control', 'no-store');
+	c.header('Content-Security-Policy', EMAIL_VIEWER_CSP);
+	c.header('Referrer-Policy', 'no-referrer');
+	c.header('X-Content-Type-Options', 'nosniff');
+	return c.html(content);
+});
 
 app.get('/email/list', async (c) => {
 	const data = await emailService.list(c, c.req.query(), userContext.getUserId(c));

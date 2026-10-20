@@ -115,6 +115,13 @@
           </div>
         </div>
         <div class="setting-item">
+          <div><span>{{ $t('wechatPush') }}</span></div>
+          <div class="forward">
+            <span>{{ setting.pushplusStatus === 0 ? $t('enabled') : $t('disabled') }}</span>
+            <el-button class="settings-action" @click="openWechatSetting">{{ $t('manage') }}</el-button>
+          </div>
+        </div>
+        <div class="setting-item">
           <div><span>{{ $t('feishuBot') }}</span></div>
           <div class="forward">
             <span>{{ $t(!setting.feishuConfig?.configured ? 'feishuNotConfigured' : setting.feishuConfig.enabled ? 'enabled' : 'disabled') }}</span>
@@ -339,6 +346,36 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="wechatSettingShow" class="sys-setting-dialog forward-dialog" @closed="pushplusToken = ''">
+      <template #header>
+        <div class="forward-head">
+          <span class="forward-set-title">{{ $t('wechatPush') }}</span>
+          <el-tooltip effect="dark" :content="$t('wechatPushDesc')">
+            <Icon class="warning" icon="mingcute:information-line" width="18" height="18"/>
+          </el-tooltip>
+        </div>
+      </template>
+      <div class="forward-set-body">
+        <label class="bot-credential-field">
+          <span>{{ $t('pushplusToken') }}</span>
+          <el-input v-model="pushplusToken" type="password" autocomplete="new-password"
+                    :placeholder="$t('pushplusTokenPlaceholder')" />
+        </label>
+        <div class="pushplus-tip">
+          <span>{{ $t('pushplusTokenDesc') }}</span>
+          <a href="https://www.pushplus.plus" target="_blank" rel="noopener noreferrer">{{ $t('getPushplusToken') }}</a>
+        </div>
+        <el-input tag-type="warning" :placeholder="$t('customDomainDesc')" v-model="customDomain"/>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-switch v-model="pushplusStatus" :active-value="0" :inactive-value="1" :active-text="$t('enable')"
+                     :inactive-text="$t('disable')"/>
+          <el-button :loading="isSaving('pushplusToken')" :disabled="isSaving('pushplusToken')" type="primary" @click="wechatSave">{{ $t('save') }}</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="feishuSettingShow" :title="$t('feishuBot')" class="sys-setting-dialog forward-dialog" @closed="clearFeishuCredentials">
       <div class="forward-set-body">
         <label class="bot-credential-field">
@@ -453,6 +490,7 @@ const r2DomainInput = ref('')
 const addS3Show = ref(false)
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
+const wechatSettingShow = ref(false)
 const feishuSettingShow = ref(false)
 const noticePopupShow = ref(false)
 const regVerifyCount = ref(1)
@@ -500,6 +538,8 @@ const tgChatId = ref([])
 const customDomain = ref('')
 const tgBotStatus = ref(0)
 const tgBotToken = ref('')
+const pushplusStatus = ref(1)
+const pushplusToken = ref('')
 const tgMsgFrom = ref('')
 const tgMsgTo = ref('')
 const tgMsgText = ref('')
@@ -592,6 +632,13 @@ function openTgSetting() {
   tgMsgTo.value = setting.value.tgMsgTo
   tgChatId.value = setting.value.tgChatId ? setting.value.tgChatId.split(',') : []
   tgSettingShow.value = true
+}
+
+function openWechatSetting() {
+  pushplusStatus.value = setting.value.pushplusStatus
+  pushplusToken.value = setting.value.pushplusToken || ''
+  customDomain.value = setting.value.customDomain || ''
+  wechatSettingShow.value = true
 }
 
 function clearFeishuCredentials() {
@@ -763,6 +810,16 @@ function tgBotSave() {
     tgMsgTo: tgMsgTo.value
   }).then(ok => {
     if (ok) tgSettingShow.value = false
+  })
+}
+
+function wechatSave() {
+  editSetting({
+    pushplusStatus: pushplusStatus.value,
+    pushplusToken: pushplusToken.value,
+    customDomain: customDomain.value
+  }).then(ok => {
+    if (ok) wechatSettingShow.value = false
   })
 }
 
@@ -980,6 +1037,19 @@ function saveNoticePopup() {
     .el-select {
       width: v-bind(tgMsgLabelWidth);
     }
+  }
+}
+
+.pushplus-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+
+  a {
+    color: var(--el-color-primary);
+    text-decoration: none;
   }
 }
 

@@ -9,10 +9,11 @@ import userService from './user-service';
 import roleService from './role-service';
 import permService from './perm-service';
 import verifyUtils from '../utils/verify-utils';
+import { isAdminUser } from '../utils/admin-utils';
 
 async function canTransfer(c, userId, permission) {
     const user = await userService.selectByIdIncludeDel(c, userId);
-    return user && !user.isDel && !user.status && (user.email === c.env.admin
+    return user && !user.isDel && !user.status && (isAdminUser(c.env, user)
         || (await permService.userPermKeys(c, userId)).includes(permission));
 }
 
@@ -105,7 +106,7 @@ const accountTransferService = {
             throw new BizError(t('transferUnavailable'), 403);
         const receiver = await userService.selectByIdIncludeDel(c, userId);
         const role = await roleService.selectById(c, receiver.type);
-        const admin = receiver.email === c.env.admin;
+        const admin = isAdminUser(c.env, receiver);
         if (!admin && !roleService.hasAvailDomainPerm(role?.availDomain || '', transferRow.accountEmail)) throw new BizError(t('noDomainPermAdd'), 403);
         const quota = admin ? 0 : Math.max(0, Number(role?.accountCount) || 0);
         // A single transaction moves the mailbox, messages and attachment ownership together.

@@ -36,6 +36,7 @@ import domainUtils from '../utils/domain-uitls';
 import { hasAdminMailSearch, mailFilterConditions, personalMailConditions } from './mail-filter-service';
 import { ensureMailIndexes } from './mail-index-service';
 import starSchemaService from './star-schema-service';
+import { isAdminUser } from '../utils/admin-utils';
 
 // QueenSMTP 的消息 id 存在 resend_email_id 字段，加前缀区分来源，避免和 Resend 的状态回调混淆
 const QUEEN_ID_PREFIX = 'queensmtp:';
@@ -275,6 +276,7 @@ const emailService = {
 
 		const userRow = await userService.selectById(c, userId);
 		const roleRow = await roleService.selectById(c, userRow.type);
+		const senderIsAdmin = isAdminUser(c.env, userRow);
 
 		//判断接收方是不是全部为站内邮箱
 		const allInternal = allRecipients.every(email => {
@@ -282,7 +284,7 @@ const emailService = {
 			return domainList.includes(domain);
 		});
 
-		if (c.env.admin !== userRow.email) {
+		if (!senderIsAdmin) {
 
 			//发件被禁用
 			if (roleRow.sendType === 'ban') {
@@ -297,7 +299,7 @@ const emailService = {
 		}
 
 		//如果不是管理员，权限设置了发送次数
-		if (c.env.admin !== userRow.email && roleRow.sendCount) {
+		if (!senderIsAdmin && roleRow.sendCount) {
 
 			if (userRow.sendCount >= roleRow.sendCount) {
 				if (roleRow.sendType === 'day') throw new BizError(t('daySendLimit'), 403);
@@ -311,7 +313,7 @@ const emailService = {
 
 		}
 
-		if (c.env.admin !== userRow.email) {
+		if (!senderIsAdmin) {
 			//用户没有这个域名的使用权限
 			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, accountRow.email)) {
 				throw new BizError(t('noDomainPermSend'),403)
@@ -485,7 +487,7 @@ const emailService = {
 		}
 
 		//如果权限有发送次数增加用户发送次数
-		if (roleRow.sendCount && roleRow.sendType !== 'internal') {
+		if (!senderIsAdmin && roleRow.sendCount && roleRow.sendType !== 'internal') {
 			await userService.incrUserSendCount(c, allRecipients.length, userId);
 		}
 
@@ -564,10 +566,10 @@ const emailService = {
 
 				const roleRow = roleList.find(roleRow => roleRow.userId === accountRow.userId);
 
-				let { banEmail, availDomain, userEmail } = roleRow;
+				let { banEmail, availDomain, userEmail, userType } = roleRow;
 
 				//如果收件人没有这个域名的使用权限和有邮件拦截，就把邮件改为拒收状态
-				if (email !== c.env.admin) {
+				if (!isAdminUser(c.env, { email: userEmail, type: userType })) {
 
 					if (!roleService.isPrimaryEmail(userEmail, accountRow.email) && !roleService.hasAvailDomainPerm(availDomain, email)) {
 						emailValues.status = emailConst.status.BOUNCED;
@@ -690,7 +692,7 @@ const emailService = {
 	async content(c, params, userId) {
 		const emailId = Number(params.emailId);
 		const currentUser = c.get('user');
-		let canViewAll = currentUser?.email === c.env.admin;
+		let canViewAll = isAdminUser(c.env, currentUser);
 		if (!canViewAll) {
 			const keys = await permService.userPermKeys(c, userId);
 			canViewAll = keys.includes('all-email:query') || keys.includes('*');

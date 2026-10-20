@@ -8,6 +8,7 @@ import { formatDetailDate, toUtc } from '../utils/date-uitil';
 import userService from './user-service';
 import { t } from '../i18n/i18n.js';
 import verifyUtils from '../utils/verify-utils';
+import { isAdminUser } from '../utils/admin-utils';
 
 export function normalizeInviteInput(params, editing = false) {
 	const code = typeof params.code === 'string' ? params.code.trim() : '';
@@ -33,7 +34,7 @@ export function normalizeInviteInput(params, editing = false) {
 async function checkInviteRole(c, actor, roleId) {
 	const targetRole = roleId && await roleService.selectById(c, roleId);
 	if (!targetRole) throw new BizError(t('roleNotExist'), 400);
-	if (actor.email === c.env.admin) return;
+	if (isAdminUser(c.env, actor)) return;
 	const actorRole = await roleService.selectById(c, actor.type);
 	const actorLevel = Number(actorRole?.level), targetLevel = Number(targetRole.level);
 	if (!Number.isFinite(actorLevel) || !Number.isFinite(targetLevel) || targetLevel <= 0 || targetLevel >= actorLevel)
@@ -70,7 +71,7 @@ const regKeyService = {
 		if (!actor) throw new BizError(t('unauthorized'), 403);
 		const db = orm(c);
 		const conditions = [eq(regKey.regKeyId, id)];
-		if (actor.email !== c.env.admin) conditions.push(eq(regKey.userId, userId));
+		if (!isAdminUser(c.env, actor)) conditions.push(eq(regKey.userId, userId));
 		const current = await db.select().from(regKey).where(and(...conditions)).get();
 		if (!current) throw new BizError(t('inviteRecordNotFound'), 404);
 

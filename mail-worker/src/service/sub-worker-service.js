@@ -14,6 +14,7 @@ import telegramService from './telegram-service';
 import { notifyFeishu } from './feishu-service';
 import { managedSender, authenticatedSender, managedDomainList } from '../utils/sender-auth';
 import { matchSenderList, safeSenderName } from '../utils/sender-filter';
+import { isAdminUser } from '../utils/admin-utils';
 
 const SYNC_CURSOR = 'sub-sync-sw:';
 const SYNC_LOCK = 'sub-sync-lock:';
@@ -109,7 +110,7 @@ const subWorkerService = {
 		}
 
 		const userRow = await userService.selectByIdIncludeDel(c, account.userId);
-		if (userRow && userRow.email !== c.env.admin) {
+		if (userRow && !isAdminUser(c.env, userRow)) {
 			const { banEmail, availDomain } = await roleService.selectByUserId(c, account.userId) || {};
 			if (!roleService.isPrimaryEmail(userRow.email, account.email) && !roleService.hasAvailDomainPerm(availDomain || '', recipientTo)) return null;
 			if (roleService.isBanEmail(banEmail || '', fromAddress)) return null;

@@ -13,6 +13,8 @@ import telegramService from '../service/telegram-service';
 import { notifyFeishu } from '../service/feishu-service';
 import aiService from '../service/ai-service';
 import { managedSender, authenticatedSender, managedDomainList } from '../utils/sender-auth';
+import pushplusService from '../service/pushplus-service';
+import { isAdminUser } from '../utils/admin-utils';
 
 import { matchSenderList as matchDomainList, safeSenderName } from '../utils/sender-filter';
 import attachmentPolicyService from '../service/attachment-policy-service';
@@ -39,7 +41,10 @@ export async function email(message, env, ctx) {
 			aiCode,
 			aiCodeFilter,
 			aiModel,
-			domainList
+			domainList,
+			pushplusStatus,
+			pushplusToken,
+			customDomain
 		} = await settingService.query({ env });
 
 		if (receive === settingConst.receive.CLOSE) {
@@ -138,7 +143,7 @@ export async function email(message, env, ctx) {
 			 userRow = await userService.selectByIdIncludeDel({ env: env }, account.userId);
 		}
 
-		if (account && userRow.email !== env.admin) {
+		if (account && !isAdminUser(env, userRow)) {
 
 			let { banEmail, availDomain } = await roleService.selectByUserId({ env: env }, account.userId);
 
@@ -240,6 +245,9 @@ export async function email(message, env, ctx) {
 			notifyFeishu({ env }, emailRow),
 			tgBotStatus === settingConst.tgBotStatus.OPEN && tgChatId
 				? telegramService.sendEmailToBot({ env }, emailRow, account) : undefined,
+			//推送到微信（PushPlus）
+			pushplusStatus === settingConst.pushplusStatus.OPEN && pushplusToken
+				? pushplusService.sendEmail({ env }, emailRow, { pushplusStatus, pushplusToken, customDomain }, account) : undefined,
 		]);
 
 		//转发到其他邮箱

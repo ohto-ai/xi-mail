@@ -25,7 +25,7 @@ function adapter(db) {
 beforeEach(() => {
  db = new DatabaseSync(':memory:'); perms = ['account:share']; store = new Map();
  db.exec(`CREATE TABLE account(account_id INTEGER PRIMARY KEY,user_id INTEGER,email TEXT,is_del INTEGER DEFAULT 0);
- CREATE TABLE user(user_id INTEGER PRIMARY KEY,email TEXT,status INTEGER DEFAULT 0,is_del INTEGER DEFAULT 0);
+ CREATE TABLE user(user_id INTEGER PRIMARY KEY,email TEXT,type INTEGER DEFAULT 1,status INTEGER DEFAULT 0,is_del INTEGER DEFAULT 0);
  CREATE TABLE email(email_id INTEGER PRIMARY KEY,account_id INTEGER,user_id INTEGER,name TEXT DEFAULT 'Sender',
  send_email TEXT DEFAULT 'sender@example.org',subject TEXT DEFAULT 'Code',code TEXT DEFAULT '123456',
  create_time TEXT DEFAULT CURRENT_TIMESTAMP,type INTEGER DEFAULT 0,is_del INTEGER DEFAULT 0,content TEXT DEFAULT 'PRIVATE BODY',text TEXT DEFAULT 'Preview text');

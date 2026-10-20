@@ -4,6 +4,7 @@ import permService from './perm-service';
 import rate from './security-rate-limit-service';
 import r2Service from './r2-service';
 import { attachmentDisposition } from '../utils/object-policy';
+import { isAdminUser } from '../utils/admin-utils';
 
 const ready = new WeakMap();
 const active = `s.revoked_at IS NULL AND s.expires_at > ? AND a.is_del=0
@@ -86,10 +87,10 @@ const mailShare = {
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw invalid();
   await this.ensure(c);
   const digest = await hash(token);
-  const link = await c.env.db.prepare(`SELECT s.share_id,a.email,u.email AS ownerEmail,s.user_id,s.expires_at
+  const link = await c.env.db.prepare(`SELECT s.share_id,a.email,u.email AS ownerEmail,u.type AS ownerType,s.user_id,s.expires_at
    ${joins} WHERE s.token_hash=? AND ${active}`).bind(digest, Date.now()).first();
   if (!link) throw invalid();
-  if (link.ownerEmail !== c.env.admin) {
+  if (!isAdminUser(c.env, { email: link.ownerEmail, type: link.ownerType })) {
    const perms = await permService.userPermKeys(c, link.user_id);
    if (!perms.includes('account:share') && !perms.includes('*')) throw invalid();
   }
