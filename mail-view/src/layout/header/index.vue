@@ -37,7 +37,6 @@
             <div class="user-panel">
             <div class="panel-avatar">
               <UserAvatar :seed="avatarSeed" :size="48" />
-              <button type="button" class="avatar-shuffle" :aria-label="$t('avatarShuffle')" :title="$t('avatarShuffleHint')" @click.stop="shuffleAvatar"><Icon icon="mingcute:refresh-2-line" width="13" height="13" /></button>
             </div>
             <div class="panel-name">{{ userStore.user.name }}</div>
             <el-tooltip v-if="userStore.user.displayId" :content="$t('displayId')" placement="top" popper-class="account-field-tooltip" :show-after="200" :enterable="false" :trigger-keys="[]">
@@ -113,7 +112,7 @@ const route = useRoute();
 const settingStore = useSettingStore();
 const serverStore = useServerStore();
 const userStore = useUserStore();
-const { seed: avatarSeed, shuffle: shuffleAvatar } = useAvatarPreference();
+const { seed: avatarSeed } = useAvatarPreference();
 const uiStore = useUiStore();
 const logoutLoading = ref(false)
 const userInfoShow = ref(false)

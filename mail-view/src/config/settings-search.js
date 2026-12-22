@@ -7,7 +7,7 @@ export const SETTINGS_SEARCH_KEYS = {
  registration:['addAccount','multipleEmail','emailPrefix','randomPrefixLength','receiveEmail','autoRefresh','sendEmail','noRecipientTitle','sendProvider','resendWebhookTitle'],
  domain:['domainList','domainMapping'],
  integration:['workersAi','aiModel','aiCodeEnable','s3Configuration','storageType',...ATTACHMENT_LIMIT_KEYS,'tgBot','feishuBot','otherEmail','forwardingRules','signUpVerification','loginVerification','addEmailVerification','noticeTitle','noticePopup','popUp'],
- oauth:['oauthIntegration'], 'sub-workers':['subWorkerManage'], appearance:['colorTheme','loadingAnimation','layoutMode','loginTemplate'],language:['languageSettings','interfaceLanguages','mailTranslation'],servers:['serverManage'],about:['about'],
+ oauth:['oauthIntegration'], 'sub-workers':['subWorkerManage'], appearance:['colorTheme','loadingAnimation','layoutMode','loginTemplate','gravatarSource'],language:['languageSettings','interfaceLanguages','mailTranslation'],servers:['serverManage'],about:['about'],
 };
 export const SETTINGS_SEARCH_ALIASES = {
  languageSettings:['语言 翻译 多语言 国旗 English 日本語 Edge'],
@@ -22,4 +22,5 @@ export const SETTINGS_SEARCH_ALIASES = {
  oauthIntegration:['NodeLoc Telegram Discord DC LinuxDo GitHub Google OAuth Client ID Client Secret'],
  s3Configuration:['S3 R2 AWS storage'],tgBot:['Telegram Bot token Chat ID'],
  feishuBot:['Feishu Bot Webhook'],
+ gravatarSource:['Gravatar 头像 镜像 cravatar loli v2ex avatar'],
 };

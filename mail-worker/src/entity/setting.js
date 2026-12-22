@@ -74,6 +74,7 @@ export const setting = sqliteTable('setting', {
 	aiModel: text('ai_model').default(DEFAULT_AI_MODEL).notNull(),
 	newEmailNotify: integer('new_email_notify').default(0).notNull(),
 	pushplusStatus: integer('pushplus_status').default(1).notNull(),
-	pushplusToken: text('pushplus_token').default('').notNull()
+	pushplusToken: text('pushplus_token').default('').notNull(),
+	gravatarSource: text('gravatar_source').default('official').notNull()
 });
 export default setting

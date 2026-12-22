@@ -24,6 +24,10 @@ import {readCleanupPolicy,saveCleanupPolicy} from './cleanup-policy';
 import {ensureStorageColumns,normalizeStoragePrefix,normalizeR2Domain,validateS3Config,objectProxyBase} from './storage-config-service';
 
 const SEND_PROVIDERS = ['resend', 'queensmtp', 'sendflare', 'cloudflare'];
+const GRAVATAR_SOURCES = ['official', 'cravatar', 'lolinet', 'v2ex', 'ohtoai'];
+function normalizeGravatarSource(value) {
+	return GRAVATAR_SOURCES.includes(value) ? value : 'official';
+}
 
 function generateToken(len = 32) {
 	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -164,6 +168,7 @@ const settingService = {
 		}
 		settingRow.pushplusStatus = settingRow.pushplusStatus ?? 1;
 		settingRow.pushplusToken = settingRow.pushplusToken ?? '';
+		settingRow.gravatarSource = normalizeGravatarSource(settingRow.gravatarSource);
 
 		settingRow.loginTemplate = normalizeLoginTemplate(settingRow.loginTemplate);
 		c.set?.('setting', settingRow);
@@ -295,6 +300,9 @@ const settingService = {
 			} else {
 				params.pushplusToken = params.pushplusToken.trim();
 			}
+		}
+		if (Object.hasOwn(params, 'gravatarSource')) {
+			params.gravatarSource = normalizeGravatarSource(params.gravatarSource);
 		}
 		if (hasLoginPatch || Object.hasOwn(params, 'siteKey') || Object.hasOwn(params, 'secretKey')) {
 			loginPolicy = {...await this.loginVerificationPolicy(c), ...loginPatch};
@@ -523,6 +531,7 @@ const settingService = {
 			randomPrefixLength: row.randomPrefixLength,
 			translation: row.translation,
 			layoutMode: row.layoutMode || 'default',
+			gravatarSource: normalizeGravatarSource(row.gravatarSource),
 			newEmailNotify: row.newEmailNotify ?? 0,
 		};
 	},

@@ -56,6 +56,7 @@ const dbInit = {
 		await this.v4_4DB(c);
 		await this.v4_5DB(c);
 		await this.v4_6DB(c);
+		await this.v4_7DB(c);
 		await starSchemaService.ensure(c);
 		await ensureFeaturePermissions(c);
 		await mailShare.ensure(c);
@@ -276,6 +277,12 @@ const dbInit = {
 		} catch (e) {}
 		try {
 			await c.env.db.prepare(`ALTER TABLE setting ADD COLUMN pushplus_token TEXT NOT NULL DEFAULT '';`).run();
+		} catch (e) {}
+	},
+
+	async v4_7DB(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE setting ADD COLUMN gravatar_source TEXT NOT NULL DEFAULT 'official';`).run();
 		} catch (e) {}
 	},
 

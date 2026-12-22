@@ -8,7 +8,6 @@
             <div class="profile-identity">
               <div class="setting-avatar">
                 <UserAvatar :seed="avatarSeed" :size="58" />
-                <button type="button" class="avatar-shuffle" :aria-label="$t('avatarShuffle')" :title="$t('avatarShuffleHint')" @click="shuffleAvatar"><Icon icon="mingcute:refresh-2-line" width="14" height="14" /></button>
               </div>
               <div class="profile-name">
                 <span v-if="setNameShow" class="edit-name-input">
@@ -106,7 +105,7 @@ const { t } = useI18n()
 const accountStore = useAccountStore()
 const userStore = useUserStore();
 const serverStore = useServerStore();
-const { seed: avatarSeed, shuffle: shuffleAvatar } = useAvatarPreference();
+const { seed: avatarSeed } = useAvatarPreference();
 const setPwdLoading = ref(false)
 const setNameShow = ref(false)
 const accountName = ref(null)

@@ -123,6 +123,18 @@
             </button>
           </div>
         </div>
+
+        <!-- Gravatar mirror source -->
+        <div class="appearance-block">
+          <div><span>{{ $t('gravatarSource') }}</span></div>
+          <div class="gravatar-source-control">
+            <el-select :model-value="setting.gravatarSource || 'official'" :aria-label="$t('gravatarSource')"
+                       popper-class="sys-setting-popper" @change="applyGravatarSource">
+              <el-option v-for="(source, id) in GRAVATAR_SOURCES" :key="id" :label="$t(source.labelKey)" :value="id" />
+            </el-select>
+            <span class="gravatar-source-hint">{{ $t('gravatarSourceDesc') }}</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -137,6 +149,7 @@ import {useSysSetting} from "../use-sys-setting.js";
 import {applyColorTheme as setColorTheme} from '@/utils/color-theme.js';
 import Loading from '@/components/loading/index.vue';
 import {applyLoadingStyle, loadingStyles} from '@/config/loading-styles.js';
+import {GRAVATAR_SOURCES} from '@/utils/gravatar.js';
 
 defineOptions({
   name: 'sys-setting-appearance'
@@ -195,6 +208,11 @@ function applyLayoutMode(id) {
 function applyLoginTemplate(id) {
   setting.value.loginTemplate = id
   editSetting({loginTemplate: id})
+}
+
+function applyGravatarSource(id) {
+  setting.value.gravatarSource = id
+  editSetting({gravatarSource: id})
 }
 </script>
 
@@ -676,4 +694,8 @@ function applyLoginTemplate(id) {
   .template-previews, .layout-options { gap: 10px; }
   .tpl-card, .layout-opt { gap: 6px; }
 }
+
+.gravatar-source-control { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.gravatar-source-control :deep(.el-select) { width: 260px; }
+.gravatar-source-hint { font-size:12px; color:var(--el-text-color-secondary); }
 </style>
